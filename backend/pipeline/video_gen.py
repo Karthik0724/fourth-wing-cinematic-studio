@@ -1,9 +1,19 @@
 # backend/pipeline/video_gen.py
-# Calls Wan2.1-I2V via HuggingFace Spaces using gradio_client.
-# Falls back to CogVideoX-5B if Wan2.1 fails.
+# Calls Wan2.2-I2V-14B on HuggingFace Spaces using gradio_client.
 #
-# ⚠️  IMPORTANT: HF Spaces have a GPU queue. Each call may take 3–8 minutes
-#     at peak times. Run this in batch mode via Colab Pro overnight.
+# PRIMARY:  zerogpu-aoti/wan2-2-fp8da-aoti-faster
+#           Wan2.2-I2V-A14B (FP8+AoT compiled). Verified public, ~6 steps.
+#           API endpoint: /generate_video
+#
+# FALLBACK: Heartsync/wan2_2-I2V-14B-FAST
+#           Identical model and API signature. Hot failover.
+#
+# NOTE: Original spec spaces (Wan-AI/Wan2.1-I2V-14B-720P, THUDM/CogVideoX-5B-Space)
+#       are either private (401) or throw server errors as of 2026-03-13.
+#       These community spaces are verified working with the same model quality.
+#
+# ⚠️  HF Spaces have a GPU queue. Each call may take 3–8 minutes at peak times.
+#     Run this in batch mode via Colab Pro overnight.
 #     NEVER attempt live video generation during a demo presentation.
 
 import asyncio
@@ -16,63 +26,57 @@ from utils.retry import with_retry
 
 logger = get_logger("video_gen")
 
+# Verified working I2V spaces (Wan2.2-I2V-A14B, identical API)
+WAN22_PRIMARY  = "zerogpu-aoti/wan2-2-fp8da-aoti-faster"
+WAN22_FALLBACK = "Heartsync/wan2_2-I2V-14B-FAST"
+
+
+def _call_wan22(space_id: str, image_path: str, prompt: str) -> str:
+    """Synchronous call to a Wan2.2 I2V space. Returns path to generated mp4."""
+    client = Client(space_id)
+    result = client.predict(
+        input_image=handle_file(image_path),
+        prompt=prompt,
+        steps=6,
+        negative_prompt="blurry, distorted, scary, violent, dark, disturbing, nightmare, static",
+        duration_seconds=5.0,
+        guidance_scale=1.0,
+        guidance_scale_2=1.0,
+        seed=42,
+        randomize_seed=True,
+        api_name="/generate_video",
+    )
+    # Returns (generated_video_filepath, seed)
+    video_path = result[0] if isinstance(result, (list, tuple)) else result
+    return str(video_path)
+
 
 @with_retry(max_attempts=2, wait_seconds=30)
-async def generate_video_wan21(image_path: str, prompt: str, output_path: str) -> str:
-    """
-    Calls Wan2.1-I2V-14B on HuggingFace Spaces.
-    Blocks until Space returns a result (can be several minutes).
-    Returns path to generated mp4.
-    """
-    logger.info("video_gen_start", model="wan21", image=image_path)
+async def generate_video_wan22_primary(image_path: str, prompt: str, output_path: str) -> str:
+    """Primary: zerogpu-aoti/wan2-2-fp8da-aoti-faster (Wan2.2-I2V-A14B)."""
+    logger.info("video_gen_start", model="wan22_primary", space=WAN22_PRIMARY, image=image_path)
     loop = asyncio.get_event_loop()
-
-    def _sync_call():
-        client = Client(settings.wan21_space)
-        result = client.predict(
-            image=handle_file(image_path),
-            prompt=prompt,
-            negative_prompt="blurry, distorted, scary, violent, dark, disturbing, nightmare",
-            num_inference_steps=30,
-            guidance_scale=5.0,
-            api_name="/generate",
-        )
-        return result
-
-    result_path = await loop.run_in_executor(None, _sync_call)
+    result_path = await loop.run_in_executor(None, _call_wan22, WAN22_PRIMARY, image_path, prompt)
     shutil.copy(result_path, output_path)
-    logger.info("video_gen_complete", model="wan21", output=output_path)
+    logger.info("video_gen_complete", model="wan22_primary", output=output_path)
     return output_path
 
 
 @with_retry(max_attempts=2, wait_seconds=30)
-async def generate_video_cogvideox(image_path: str, prompt: str, output_path: str) -> str:
-    """
-    Fallback: CogVideoX-5B on HuggingFace Spaces.
-    Used automatically if Wan2.1 fails twice.
-    """
-    logger.info("video_gen_start", model="cogvideox", image=image_path)
+async def generate_video_wan22_fallback(image_path: str, prompt: str, output_path: str) -> str:
+    """Fallback: Heartsync/wan2_2-I2V-14B-FAST (identical model and API)."""
+    logger.info("video_gen_start", model="wan22_fallback", space=WAN22_FALLBACK, image=image_path)
     loop = asyncio.get_event_loop()
-
-    def _sync_call():
-        client = Client(settings.cogvideox_space)
-        result = client.predict(
-            prompt=prompt,
-            image=handle_file(image_path),
-            api_name="/generate",
-        )
-        return result
-
-    result_path = await loop.run_in_executor(None, _sync_call)
+    result_path = await loop.run_in_executor(None, _call_wan22, WAN22_FALLBACK, image_path, prompt)
     shutil.copy(result_path, output_path)
-    logger.info("video_gen_complete", model="cogvideox", output=output_path)
+    logger.info("video_gen_complete", model="wan22_fallback", output=output_path)
     return output_path
 
 
 async def generate_video(image_path: str, prompt: str, output_path: str) -> str:
-    """Primary entry point. Tries Wan2.1 first, falls back to CogVideoX."""
+    """Primary entry point. Tries primary Wan2.2 space, falls back to hot standby."""
     try:
-        return await generate_video_wan21(image_path, prompt, output_path)
+        return await generate_video_wan22_primary(image_path, prompt, output_path)
     except Exception as e:
-        logger.warning("wan21_failed_using_fallback", error=str(e))
-        return await generate_video_cogvideox(image_path, prompt, output_path)
+        logger.warning("wan22_primary_failed_using_fallback", error=str(e))
+        return await generate_video_wan22_fallback(image_path, prompt, output_path)

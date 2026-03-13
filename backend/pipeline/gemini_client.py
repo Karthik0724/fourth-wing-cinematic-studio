@@ -1,10 +1,13 @@
 # backend/pipeline/gemini_client.py
-# Uses Gemini 2.0 Flash (free tier via Google AI Studio) to analyze each
+# Uses Gemini 2.5 Flash (free tier via Google AI Studio) to analyze each
 # storybook page image + text and produce a structured video generation prompt.
 #
 # FREE TIER LIMITS: 15 requests/minute, 1M tokens/day.
 # 10 pages = 10 requests — well within limits.
 # Add asyncio.sleep(4) between calls if rate limit errors occur.
+#
+# NOTE: gemini-2.0-flash (unversioned) deprecated for new API keys as of 2026.
+# Using gemini-2.5-flash — same free tier, better quality.
 
 import base64
 import json
@@ -19,7 +22,7 @@ from utils.retry import with_retry
 
 logger = get_logger("gemini")
 genai.configure(api_key=settings.gemini_api_key)
-model = genai.GenerativeModel("gemini-2.0-flash")
+model = genai.GenerativeModel("gemini-2.5-flash")
 
 SYSTEM_PROMPT = """
 You are a cinematic director adapting a children's illustrated storybook
