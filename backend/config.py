@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     tts_pitch: str = "+5Hz"
     wan21_space: str = "Wan-AI/Wan2.1-I2V-14B-720P"
     cogvideox_space: str = "THUDM/CogVideoX-5B-Space"
+    flux_space: str = "black-forest-labs/FLUX.1-schnell"
+    flux_ip_adapter_space: str = "InstantX/flux-IP-adapter"
+    t2i_seed: int = 42
+    t2i_width: int = 1024
+    t2i_height: int = 1024
     backend_host: str = "0.0.0.0"
     backend_port: int = 8000
     demo_mode: bool = True

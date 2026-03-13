@@ -41,3 +41,21 @@ class PipelineStatus(BaseModel):
     pages_complete: int
     total_pages: int
     error: Optional[str] = None
+
+
+class CharacterDescription(BaseModel):
+    name: str
+    visual_description: str         # detailed repeatable visual description for T2I prompts
+
+
+class CharacterBible(BaseModel):
+    """Generated once per book. Anchors character appearance across all page images."""
+    art_style: str                  # e.g. "soft watercolor, children's book illustration"
+    style_keywords: List[str]       # e.g. ["watercolor", "pastel", "storybook"]
+    seed: int                       # fixed seed for style consistency (always 42)
+    characters: List[CharacterDescription]
+
+
+class ImageGenerationPrompt(BaseModel):
+    page_number: int
+    t2i_prompt: str                 # full assembled prompt for FLUX / IP-Adapter
