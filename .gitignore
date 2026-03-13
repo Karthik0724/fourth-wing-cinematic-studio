@@ -1,0 +1,32 @@
+# Generated outputs
+backend/outputs/
+logs/
+*.mp4
+*.mp3
+
+# Python
+__pycache__/
+*.pyc
+.env
+venv/
+.venv/
+# NOTE: On ExFAT volumes (e.g. external drives) the venv MUST live on APFS.
+# Create with: python3 -m venv ~/.venvs/storyverse
+# Activate with: source ~/.venvs/storyverse/bin/activate
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# Colab checkpoints
+.ipynb_checkpoints/
+
+# OS / macOS metadata
+.DS_Store
+.DS_Store?
+Thumbs.db
+._*
+.AppleDouble
+.LSOverride
+__MACOSX/

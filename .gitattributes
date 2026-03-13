@@ -1,0 +1,7 @@
+# Normalize line endings
+* text=auto
+
+# Exclude macOS resource fork / metadata files from archives
+._* export-ignore
+.DS_Store export-ignore
+__MACOSX export-ignore
