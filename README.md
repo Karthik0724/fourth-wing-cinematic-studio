@@ -1,58 +1,162 @@
-# StoryVerse — Image-to-Video Storybook Player
+# 🌟 StoryVerse
 
-Transforms any illustrated children's storybook (up to 10 pages) into a fully animated, narrated, immersive video experience.
+> **Turn any children's storybook into an animated film — in minutes.**
 
-## Quick Start
+Upload a PDF or TXT. StoryVerse generates illustrations, animates every page, records narration, and plays it back as a fullscreen interactive storybook — all powered by open-source AI, free APIs, and no GPU required on your machine.
 
+---
+
+## ✨ What it does
+
+```
+📄 PDF / TXT
+    ↓  Gemini 2.5 Flash  →  Character Bible (consistent look per character)
+    ↓  FLUX.1-schnell    →  Watercolor illustrations, page by page
+    ↓  Wan 2.2 / SVD     →  Each illustration animated as a short video
+    ↓  Edge TTS          →  Warm child-friendly narration
+    ↓  moviepy           →  Everything assembled into final MP4s
+    ↓
+🎬 Fullscreen animated storybook in your browser
+```
+
+---
+
+## 🖼️ Screens
+
+| Upload | Progress | Viewer |
+|--------|----------|--------|
+| Drag-and-drop your PDF or TXT | Live step-by-step progress bar | Fullscreen flip-book with narration + ambient audio |
+
+**Demo story included:** `demo_data/luna_the_brave_firefly.txt` — 7-page tale about a firefly who discovers her light.
+
+---
+
+## 🏗️ Architecture
+
+```
+storyverse/
+├── backend/                    FastAPI · Python 3.11
+│   ├── pipeline/
+│   │   ├── text_extractor.py     PDF/TXT → page scenes (sentence-aware split)
+│   │   ├── character_bible.py    Gemini → consistent character descriptions
+│   │   ├── gemini_client.py      Scene analysis + T2I prompt generation
+│   │   ├── text_to_image.py      FLUX.1-schnell + flux-IP-Adapter illustrations
+│   │   ├── video_gen.py          Wan 2.2 I2V via HF Spaces
+│   │   ├── tts.py                Edge TTS narration
+│   │   ├── assembler.py          moviepy video + audio assembly
+│   │   └── runner.py             Async pipeline orchestrator
+│   ├── main.py                   REST API: upload / generate / status / serve
+│   └── tests/                    38 tests · all passing
+├── frontend/                   React · Vite · Framer Motion
+│   └── src/
+│       ├── components/           StoryViewer · UploadScreen · ProgressScreen …
+│       └── hooks/                useBook · usePipelineStatus · useAmbientAudio
+├── scripts/
+│   ├── run_pipeline.py           CLI batch runner (overnight mode)
+│   └── colab_pipeline.ipynb      ⭐ Full GPU pipeline on Google Colab T4
+└── demo_data/                    Sample stories + pre-generated assets
+```
+
+---
+
+## 🚀 Quick start
+
+### Prerequisites
+- Python 3.11 · Node 18+ · ffmpeg
+- [Gemini API key](https://aistudio.google.com/app/apikey) — free, no billing required
+
+### 1. Clone & configure
 ```bash
-# Backend
-python -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
+git clone https://github.com/YOUR_USERNAME/storyverse.git
+cd storyverse
 cp .env.example .env
-# Edit .env: set GEMINI_API_KEY
-
-# Frontend
-cd frontend && npm install && cd ..
-
-# Verify dependencies
-python scripts/check_deps.py
+# Open .env and add your GEMINI_API_KEY
 ```
 
-## Demo Day
+### 2. Backend
+```bash
+# On macOS with an external ExFAT drive: venv must live on APFS
+python3 -m venv ~/.venvs/storyverse
+source ~/.venvs/storyverse/bin/activate
+pip install -r requirements.txt
+
+PYTHONPATH=backend uvicorn backend.main:app --port 8000 --reload --reload-dir backend
+```
+
+### 3. Frontend
+```bash
+cd frontend
+npm install
+npm run dev
+# → http://localhost:5173
+```
+
+Open **http://localhost:5173**, drag in your story, hit **✨ Generate Story**.
+
+---
+
+## ⚡ GPU generation via Google Colab
+
+HuggingFace ZeroGPU gives 100 free GPU-seconds/day — enough for 1–2 pages. For a full book, run the included Colab notebook instead. It loads models directly onto the Colab T4 GPU with no quota limits.
+
+**Upload `scripts/colab_pipeline.ipynb` to [Google Colab](https://colab.research.google.com)**
+
+| Step | Model | Runs on |
+|------|-------|---------|
+| Illustration | FLUX.1-schnell (sequential CPU offload) | Colab T4 |
+| Animation | Stable Video Diffusion XT | Colab T4 |
+| Narration | edge-tts | CPU |
+| Assembly | moviepy | CPU |
+
+When the notebook finishes, download the zip → unzip into `backend/outputs/` → book appears in the library instantly. No backend restart needed.
+
+---
+
+## 🤖 Models
+
+| Task | Model | Cost |
+|------|-------|------|
+| Character design + scene analysis | Gemini 2.5 Flash | Free tier |
+| Text-to-image | FLUX.1-schnell | Free (ZeroGPU / Colab) |
+| Character consistency | InstantX/flux-IP-Adapter | Free (ZeroGPU) |
+| Image-to-video | Wan 2.2 I2V A14B | Free (ZeroGPU) |
+| Image-to-video (Colab) | Stable Video Diffusion XT | Free (Colab GPU) |
+| Narration | Edge TTS `en-US-AriaNeural` | Free, no key |
+
+---
+
+## 🧪 Tests
 
 ```bash
-# Terminal 1
-source venv/bin/activate && uvicorn main:app --app-dir backend --host 0.0.0.0 --port 8000 --reload
-
-# Terminal 2
-cd frontend && npm run dev
-
-# Open: http://localhost:5173
+PYTHONPATH=backend pytest backend/tests/ -v
+# 38 passed in ~3s
 ```
 
-## Generate Demo Book (run overnight)
+---
 
-```bash
-# Option A — Local
-python scripts/run_pipeline.py --book_dir demo_data/peter_rabbit
+## 📋 API
 
-# Option B — Google Colab Pro (recommended)
-# Upload project to Google Drive, open colab/storyverse_pipeline.ipynb
-```
+| Method | Endpoint | What it does |
+|--------|----------|--------------|
+| `POST` | `/api/upload` | Upload PDF/TXT + title → `{book_id, total_pages}` |
+| `POST` | `/api/books/{id}/generate` | Start AI pipeline as background task |
+| `GET`  | `/api/books/{id}/status` | Poll live progress |
+| `GET`  | `/api/book/{id}` | Fetch book manifest (JSON) |
+| `GET`  | `/api/books` | List all books in library |
+| `GET`  | `/outputs/{id}/page_NN.mp4` | Serve generated video files |
 
-## Run Tests
+---
 
-```bash
-cd backend && pytest tests/ -v --tb=short
-```
+## 🗺️ Roadmap
 
-## Tech Stack
+- [ ] EPUB support
+- [ ] Character image upload for stronger visual consistency (InstantID)
+- [ ] Multi-language narration
+- [ ] Shareable link / embeddable player
+- [ ] Colab → backend live sync over ngrok
 
-- **Gemini 2.0 Flash** — scene analysis & video prompt generation
-- **Wan2.1-I2V-14B** — image-to-video (HuggingFace Spaces)
-- **edge-tts** — narration (no API key required)
-- **FFmpeg + moviepy** — video assembly
-- **FastAPI** — backend API
-- **React 18 + Vite + Tailwind** — frontend viewer
+---
 
-Zero cost. All components free. No credit card required.
+## 📄 License
+
+MIT — build something magical.

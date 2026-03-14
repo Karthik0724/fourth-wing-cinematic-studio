@@ -3,6 +3,7 @@ backend/outputs/
 logs/
 *.mp4
 *.mp3
+*.zip
 
 # Python
 __pycache__/
