@@ -129,7 +129,7 @@ async def generate_image_prompt(
         f"Page {page_number} text: {page_text}"
     )
 
-    response = _model.generate_content(user_prompt)
+    response = model.generate_content(user_prompt)
     raw = response.text.strip()
     if raw.startswith("```"):
         raw = raw.split("\n", 1)[1].rsplit("```", 1)[0]

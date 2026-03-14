@@ -36,6 +36,7 @@ class BookManifest(BaseModel):
 
 class PipelineStatus(BaseModel):
     book_id: str
+    title: str = ""
     status: str                     # queued | running | complete | failed
     current_step: str
     pages_complete: int
