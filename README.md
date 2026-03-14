@@ -67,7 +67,7 @@ storyverse/
 
 ### 1. Clone & configure
 ```bash
-git clone https://github.com/YOUR_USERNAME/storyverse.git
+git clone https://github.com/BrutalCaeser/storyverse.git
 cd storyverse
 cp .env.example .env
 # Open .env and add your GEMINI_API_KEY
