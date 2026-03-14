@@ -12,10 +12,8 @@ export default function App() {
   if (screen === "upload") {
     return (
       <UploadScreen
-        onUploadComplete={(id) => {
-          setBookId(id);
-          setScreen("progress");
-        }}
+        onUploadComplete={(id) => { setBookId(id); setScreen("progress"); }}
+        onOpenBook={(id) => { setBookId(id); setScreen("viewer"); }}
       />
     );
   }
@@ -30,5 +28,5 @@ export default function App() {
     );
   }
 
-  return <StoryViewer bookId={bookId} />;
+  return <StoryViewer bookId={bookId} onBack={() => setScreen("upload")} />;
 }

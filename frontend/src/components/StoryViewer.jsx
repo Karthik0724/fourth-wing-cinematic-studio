@@ -15,7 +15,7 @@ const FLIP_VARIANTS = {
   exit:  (dir) => ({ rotateY: dir > 0 ? -90 : 90, opacity: 0, transition: { duration: 0.3 } }),
 };
 
-export default function StoryViewer({ bookId = "peter_rabbit" }) {
+export default function StoryViewer({ bookId = "peter_rabbit", onBack }) {
   const { book, loading, error } = useBook(bookId);
   const [pageIndex, setPageIndex] = useState(0);
   const [direction, setDirection] = useState(1);
@@ -67,6 +67,16 @@ export default function StoryViewer({ bookId = "peter_rabbit" }) {
       </h1>
 
       <SoundButton muted={muted} onToggle={() => setMuted((m) => !m)} />
+
+      {onBack && (
+        <button onClick={onBack} style={{
+          position: "absolute", top: 20, left: 20, zIndex: 20,
+          background: "rgba(0,0,0,0.4)", border: "1px solid rgba(255,255,255,0.2)",
+          borderRadius: 8, padding: "6px 14px",
+          color: "rgba(255,255,255,0.7)", fontSize: 13, fontFamily: "Nunito, sans-serif",
+          cursor: "pointer",
+        }}>← Library</button>
+      )}
 
       {/* Left tap zone */}
       <button onClick={() => goToPage(pageIndex - 1)}

@@ -83,13 +83,21 @@ const STYLES = {
   },
 };
 
-export default function UploadScreen({ onUploadComplete }) {
+export default function UploadScreen({ onUploadComplete, onOpenBook }) {
   const [title, setTitle]         = useState("");
   const [file, setFile]           = useState(null);
   const [dragging, setDragging]   = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError]         = useState(null);
+  const [books, setBooks]         = useState([]);
   const inputRef = useRef(null);
+
+  useState(() => {
+    fetch(`${API}/api/books`)
+      .then(r => r.json())
+      .then(d => setBooks(d.books ?? []))
+      .catch(() => {});
+  }, []);
 
   const acceptFile = (f) => {
     if (!f) return;
@@ -194,6 +202,31 @@ export default function UploadScreen({ onUploadComplete }) {
           {submitting ? "Starting…" : "✨ Generate Story"}
         </button>
       </div>
+
+      {/* Already-generated books */}
+      {books.length > 0 && (
+        <div style={{ marginTop: 32, width: "min(480px, 92vw)" }}>
+          <p style={{ ...STYLES.label, marginBottom: 10, display: "block" }}>
+            Or open a generated book
+          </p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {books.map(id => (
+              <button key={id} onClick={() => onOpenBook(id)}
+                style={{
+                  background: "rgba(255,255,255,0.05)",
+                  border: "1px solid rgba(245,166,35,0.25)",
+                  borderRadius: 10, padding: "10px 16px",
+                  color: "#F5A623", fontSize: 14, fontWeight: 700,
+                  fontFamily: "Nunito, sans-serif",
+                  cursor: "pointer", textAlign: "left",
+                  transition: "background 0.15s",
+                }}>
+                📖 {id}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
