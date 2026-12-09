@@ -18,6 +18,7 @@ from database import Base
 
 if TYPE_CHECKING:
     from db_models.chapter import Chapter
+    from db_models.shot import Shot
 
 
 class Scene(Base):
@@ -55,3 +56,7 @@ class Scene(Base):
     )
 
     chapter: Mapped["Chapter"] = relationship("Chapter", back_populates="scenes")
+    shots: Mapped[list["Shot"]] = relationship(
+        "Shot", back_populates="scene", cascade="all, delete-orphan",
+        passive_deletes=True, order_by="Shot.shot_number",
+    )
