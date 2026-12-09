@@ -23,10 +23,20 @@ client = TestClient(app)
 
 @pytest.fixture(autouse=True)
 def reset_database():
+    # Each test module owns a separate in-memory database. Reapply its
+    # dependency override for every test because FastAPI's overrides are global.
+    previous_override = app.dependency_overrides.get(get_db)
+    app.dependency_overrides[get_db] = override_get_db
     Base.metadata.drop_all(bind=TEST_ENGINE)
     Base.metadata.create_all(bind=TEST_ENGINE)
-    yield
-    Base.metadata.drop_all(bind=TEST_ENGINE)
+    try:
+        yield
+    finally:
+        Base.metadata.drop_all(bind=TEST_ENGINE)
+        if previous_override is None:
+            app.dependency_overrides.pop(get_db, None)
+        else:
+            app.dependency_overrides[get_db] = previous_override
 
 def test_project_crud():
     created = client.post("/api/projects", json={"title": "  My cinematic project  ", "description": "A test project"})
