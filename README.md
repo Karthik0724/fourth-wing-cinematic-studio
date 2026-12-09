@@ -80,6 +80,9 @@ python3 -m venv ~/.venvs/storyverse
 source ~/.venvs/storyverse/bin/activate
 pip install -r requirements.txt
 
+# Configure PostgreSQL in .env (see DATABASE_URL in .env.example)
+alembic upgrade head
+
 PYTHONPATH=backend uvicorn backend.main:app --port 8000 --reload --reload-dir backend
 ```
 
@@ -143,6 +146,11 @@ PYTHONPATH=backend pytest backend/tests/ -v
 | `GET`  | `/api/books/{id}/status` | Poll live progress |
 | `GET`  | `/api/book/{id}` | Fetch book manifest (JSON) |
 | `GET`  | `/api/books` | List all books in library |
+| `POST` | `/api/projects` | Create a production project |
+| `GET` | `/api/projects` | List projects |
+| `GET` | `/api/projects/{id}` | Fetch a project |
+| `PATCH` | `/api/projects/{id}` | Update a project |
+| `DELETE` | `/api/projects/{id}` | Delete a project |
 | `GET`  | `/outputs/{id}/page_NN.mp4` | Serve generated video files |
 
 ---
