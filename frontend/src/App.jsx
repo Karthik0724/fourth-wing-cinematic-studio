@@ -1,32 +1,36 @@
-// frontend/src/App.jsx
-// Three-screen state machine: upload → progress → viewer
 import { useState } from "react";
-import UploadScreen   from "./components/UploadScreen";
+import ProjectsDashboard from "./components/ProjectsDashboard";
 import ProgressScreen from "./components/ProgressScreen";
-import StoryViewer    from "./components/StoryViewer";
+import StoryViewer from "./components/StoryViewer";
 
 export default function App() {
-  const [screen, setScreen] = useState("upload");
-  const [bookId, setBookId] = useState(null);
+  const [legacyBookId, setLegacyBookId] = useState(null);
+  const [legacyScreen, setLegacyScreen] = useState(null);
 
-  if (screen === "upload") {
-    return (
-      <UploadScreen
-        onUploadComplete={(id) => { setBookId(id); setScreen("progress"); }}
-        onOpenBook={(id) => { setBookId(id); setScreen("viewer"); }}
-      />
-    );
-  }
-
-  if (screen === "progress") {
+  if (legacyScreen === "progress") {
     return (
       <ProgressScreen
-        bookId={bookId}
-        onComplete={(id) => { setBookId(id); setScreen("viewer"); }}
-        onRetry={() => { setBookId(null); setScreen("upload"); }}
+        bookId={legacyBookId}
+        onComplete={(id) => { setLegacyBookId(id); setLegacyScreen("viewer"); }}
+        onRetry={() => { setLegacyBookId(null); setLegacyScreen(null); }}
       />
     );
   }
 
-  return <StoryViewer bookId={bookId} onBack={() => setScreen("upload")} />;
+  if (legacyScreen === "viewer") {
+    return <StoryViewer bookId={legacyBookId} onBack={() => setLegacyScreen(null)} />;
+  }
+
+  return (
+    <ProjectsDashboard
+      onOpenLegacyGenerator={() => {
+        // The original upload flow remains available from the dashboard.
+        setLegacyScreen("upload");
+      }}
+      onLegacyUploadComplete={(id) => {
+        setLegacyBookId(id);
+        setLegacyScreen("progress");
+      }}
+    />
+  );
 }
