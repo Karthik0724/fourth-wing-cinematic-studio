@@ -1,9 +1,8 @@
-# backend/config.py
-from pydantic_settings import BaseSettings
 from pathlib import Path
-
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     gemini_api_key: str = "placeholder"
     book_title: str = "peter_rabbit"
     output_dir: Path = Path("./backend/outputs")
@@ -24,9 +23,6 @@ class Settings(BaseSettings):
     demo_mode: bool = True
     log_level: str = "INFO"
     log_dir: Path = Path("./logs")
-
-    class Config:
-        env_file = ".env"
-
+    database_url: str | None = None
 
 settings = Settings()
