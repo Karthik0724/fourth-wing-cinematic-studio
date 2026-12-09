@@ -12,7 +12,7 @@ os.chdir(ROOT)
 
 from config import settings  # noqa: E402
 from database import Base  # noqa: E402
-from db_models import Chapter, Project, Scene  # noqa: F401,E402
+from db_models import Chapter, Project, Scene, Shot  # noqa: F401,E402
 
 config = context.config
 if config.config_file_name is not None:
