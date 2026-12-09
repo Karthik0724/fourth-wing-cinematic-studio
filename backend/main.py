@@ -13,6 +13,7 @@ from models import BookManifest, PipelineStatus
 from pipeline.text_extractor import extract_pages
 from pipeline.runner import run_pipeline
 from utils.logger import configure_logging, get_logger
+from routers.projects import router as projects_router
 
 configure_logging(settings.log_dir, settings.log_level)
 logger = get_logger("main")
@@ -35,7 +36,8 @@ async def lifespan(app: FastAPI):
     logger.info("storyverse_shutdown")
 
 
-app = FastAPI(title="StoryVerse API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Cinematic Studio API", version="1.1.0", lifespan=lifespan)
+app.include_router(projects_router)
 
 app.add_middleware(
     CORSMiddleware,
