@@ -37,6 +37,8 @@ def update_project(project_id: UUID, payload: ProjectUpdate, db: Session = Depen
     changes = payload.model_dump(exclude_unset=True)
     if not changes:
         raise HTTPException(status_code=422, detail="At least one field must be provided.")
+    if "status" in changes and changes["status"] is None:
+        raise HTTPException(status_code=422, detail="Project status cannot be null.")
     if "title" in changes:
         changes["title"] = (changes["title"] or "").strip()
         if not changes["title"]:
