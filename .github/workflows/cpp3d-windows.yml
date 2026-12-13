@@ -1,0 +1,44 @@
+name: C++ 3D staircase proof (Linux software OpenGL)
+
+on:
+  pull_request:
+    paths:
+      - 'cpp3d/**'
+      - '.github/workflows/cpp3d-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build, software OpenGL and video dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ffmpeg xvfb xorg-dev libgl1-mesa-dev libgl1-mesa-dri libglx-mesa0 libasound2-dev
+
+      - name: Configure C++20 project
+        run: cmake -S cpp3d -B cpp3d/build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build staircase proof
+        run: cmake --build cpp3d/build --config Release --parallel 2
+
+      - name: Render static visual assets (Mesa software rendering)
+        run: |
+          mkdir -p cpp3d/visuals
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=3.3 ./cpp3d/build/visual_assets "$PWD/cpp3d/visuals"
+
+      - name: Upload static visual assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: fourth-wing-static-visuals
+          path: |
+            cpp3d/visuals/basgiath_environment.png
+            cpp3d/visuals/violet_character.png
+          if-no-files-found: error
+          retention-days: 14
