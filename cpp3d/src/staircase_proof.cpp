@@ -13,16 +13,13 @@ constexpr int H = 960;
 constexpr int FPS = 24;
 constexpr int SECONDS = 12;
 constexpr int FRAMES = FPS * SECONDS;
-constexpr float PI = 3.14159265358979323846f;
+constexpr float kPi = 3.14159265358979323846f;
 
 float clamp01(float x) { return x < 0 ? 0 : (x > 1 ? 1 : x); }
 float smooth(float a, float b, float x) {
     const float t = clamp01((x - a) / (b - a));
     return t * t * (3.0f - 2.0f * t);
 }
-Vector3 add(Vector3 a, Vector3 b) { return {a.x+b.x,a.y+b.y,a.z+b.z}; }
-Vector3 mul(Vector3 a, float s) { return {a.x*s,a.y*s,a.z*s}; }
-
 void limb(Vector3 a, Vector3 b, float radius, Color color) {
     DrawCylinderEx(a, b, radius, radius * 0.88f, 10, color);
     DrawSphereEx(a, radius, 8, 8, color);
@@ -85,10 +82,10 @@ void drawViolet(float x, float baseY, float t) {
     const Color silver{166, 170, 174, 255};
     const Color pack{91, 75, 48, 255};
 
-    const float phase = t * 2.0f * PI * 1.05f;
+    const float phase = t * 2.0f * kPi * 1.05f;
     const float stride = std::sin(phase);
     const float liftA = std::max(0.0f, std::sin(phase));
-    const float liftB = std::max(0.0f, std::sin(phase + PI));
+    const float liftB = std::max(0.0f, std::sin(phase + kPi));
     const float bob = 0.035f * std::abs(stride);
     const float y = baseY + bob;
 
@@ -149,7 +146,7 @@ void drawViolet(float x, float baseY, float t) {
         const float sway = 0.07f * std::sin(phase - q * 1.8f);
         const Vector3 bead{head.x - 0.24f - q * 0.63f + sway,
                            head.y - 0.08f - q * 0.83f,
-                           -0.02f + 0.04f * std::sin(q * PI)};
+                           -0.02f + 0.04f * std::sin(q * kPi)};
         DrawSphereEx(bead, 0.075f - q * 0.018f, 8, 8, q > 0.72f ? silver : hair);
     }
 }
