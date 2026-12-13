@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <iostream>
+#include <stdexcept>
 
 namespace {
 constexpr int ENV_W = 1536, ENV_H = 864;
