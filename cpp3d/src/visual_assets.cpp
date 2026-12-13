@@ -1,5 +1,6 @@
 #include "raylib.h"
 
+#include <cmath>
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
