@@ -19,6 +19,9 @@ FetchContent_MakeAvailable(raylib)
 
 add_executable(staircase_proof src/staircase_proof.cpp)
 target_link_libraries(staircase_proof PRIVATE raylib)
+
+add_executable(visual_assets src/visual_assets.cpp)
+target_link_libraries(visual_assets PRIVATE raylib)
 target_compile_definitions(staircase_proof PRIVATE
   RAYLIB_VERSION_MAJOR=5
   RAYLIB_VERSION_MINOR=5
