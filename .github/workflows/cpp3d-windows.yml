@@ -1,0 +1,18 @@
+name: C++ 3D staircase proof (Windows)
+
+on:
+  pull_request:
+    paths:
+      - 'cpp3d/**'
+      - '.github/workflows/cpp3d-windows.yml'
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure C++20 project
+        run: cmake -S cpp3d -B cpp3d/build -A x64
+      - name: Build staircase proof
+        run: cmake --build cpp3d/build --config Release
