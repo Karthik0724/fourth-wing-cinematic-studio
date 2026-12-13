@@ -1,4 +1,4 @@
-name: C++ 3D staircase proof (Windows)
+name: C++ 3D staircase proof (Linux software OpenGL)
 
 on:
   pull_request:
@@ -11,43 +11,36 @@ permissions:
   contents: read
 
 jobs:
-  render-windows:
-    runs-on: windows-latest
+  render-linux:
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install FFmpeg
-        shell: pwsh
+      - name: Install build, software OpenGL and video dependencies
         run: |
-          choco install ffmpeg -y --no-progress
-          if ($LASTEXITCODE -ne 0) { throw "FFmpeg installation failed." }
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ffmpeg xvfb xorg-dev libgl1-mesa-dev libgl1-mesa-dri libglx-mesa0 libasound2-dev
 
       - name: Configure C++20 project
-        run: cmake -S cpp3d -B cpp3d/build -A x64
+        run: cmake -S cpp3d -B cpp3d/build -DCMAKE_BUILD_TYPE=Release
 
       - name: Build staircase proof
-        run: cmake --build cpp3d/build --config Release
+        run: cmake --build cpp3d/build --config Release --parallel 2
 
-      - name: Render 288 frames
-        shell: pwsh
+      - name: Render 288 frames with Mesa software rendering
         run: |
-          New-Item -ItemType Directory -Force -Path cpp3d/frames | Out-Null
-          & cpp3d/build/Release/staircase_proof.exe "$((Resolve-Path cpp3d/frames).Path)"
-          if ($LASTEXITCODE -ne 0) { throw "C++ frame renderer failed with exit code $LASTEXITCODE" }
+          mkdir -p cpp3d/frames
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=3.3 ./cpp3d/build/staircase_proof "$PWD/cpp3d/frames"
 
       - name: Encode MP4
-        shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path cpp3d/out | Out-Null
+          mkdir -p cpp3d/out
           ffmpeg -y -framerate 24 -i cpp3d/frames/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 -preset medium -movflags +faststart cpp3d/out/staircase-proof.mp4
-          if ($LASTEXITCODE -ne 0) { throw "FFmpeg encoding failed." }
 
       - name: Validate video
-        shell: pwsh
         run: |
           ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,codec_name -show_entries format=duration -of default=noprint_wrappers=1 cpp3d/out/staircase-proof.mp4
-          if ($LASTEXITCODE -ne 0) { throw "Video validation failed." }
 
       - name: Upload staircase proof video
         uses: actions/upload-artifact@v4
